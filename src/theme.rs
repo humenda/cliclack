@@ -4,7 +4,10 @@ use console::{style, Emoji, Style};
 use once_cell::sync::Lazy;
 use textwrap::core::display_width;
 
-use crate::prompt::{cursor::StringCursor, interaction::State};
+use crate::prompt::{
+    cursor::StringCursor,
+    interaction::{State, CURSOR_MARK},
+};
 
 const S_STEP_ACTIVE: Emoji = Emoji("◆", "*");
 const S_STEP_CANCEL: Emoji = Emoji("■", "x");
@@ -233,7 +236,7 @@ pub trait Theme {
     fn cursor_with_style(&self, cursor: &StringCursor, new_style: &Style) -> String {
         let (left, cursor, right) = cursor.split();
         format!(
-            "{left}{cursor}{right}",
+            "{left}{CURSOR_MARK}{cursor}{right}",
             left = new_style.apply_to(left),
             cursor = style(cursor).reverse(),
             right = new_style.apply_to(right),
@@ -533,6 +536,11 @@ pub trait Theme {
     fn format_confirm(&self, state: &ThemeState, confirm: bool) -> String {
         let yes = self.radio_item(state, confirm, "Yes", "");
         let no = self.radio_item(state, !confirm, "No", "");
+        let (yes, no) = if confirm {
+            (format!("{CURSOR_MARK}{yes}"), no)
+        } else {
+            (yes, format!("{CURSOR_MARK}{no}"))
+        };
 
         let inactive_style = &self.placeholder_style(state);
         let divider = match state {
@@ -848,5 +856,27 @@ mod tests {
 
         assert!(!rendered.contains('◇'));
         assert!(rendered.starts_with('├'));
+    }
+
+    #[test]
+    fn format_confirm_marks_the_active_choice() {
+        for (confirm, active) in [(true, "Yes"), (false, "No")] {
+            let rendered = ClackTheme.format_confirm(&ThemeState::Active, confirm);
+            let rendered = strip_ansi_codes(&rendered);
+            let (_, after) = rendered.split_once(CURSOR_MARK).unwrap();
+            assert!(after
+                .trim_start_matches(|c: char| !c.is_alphabetic())
+                .starts_with(active));
+        }
+    }
+
+    #[test]
+    fn format_input_marks_the_edit_position() {
+        let mut cursor = StringCursor::default();
+        "abc".chars().for_each(|chr| cursor.insert(chr));
+        cursor.move_left();
+        let rendered = ClackTheme.format_input(&ThemeState::Active, &cursor);
+        let rendered = strip_ansi_codes(&rendered);
+        assert!(rendered.contains(&format!("ab{CURSOR_MARK}c")));
     }
 }

@@ -9,7 +9,7 @@ use crate::{
     filter::FilteredView,
     prompt::{
         cursor::StringCursor,
-        interaction::{Event, PromptInteraction, State},
+        interaction::{Event, PromptInteraction, State, CURSOR_MARK},
     },
     theme::THEME,
 };
@@ -229,6 +229,9 @@ impl<T: Clone> PromptInteraction<Vec<T>> for MultiSelect<T> {
             .skip(self.page.start)
             .take(self.page.height)
         {
+            if i == self.cursor {
+                items_render.push(CURSOR_MARK);
+            }
             items_render.push_str(&theme.format_multiselect_item(
                 &state.into(),
                 item.selected,

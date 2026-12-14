@@ -1,6 +1,10 @@
 use console::Key;
 
-use crate::{prompt::interaction::State, theme::THEME, Suggest};
+use crate::{
+    prompt::interaction::{State, CURSOR_MARK},
+    theme::THEME,
+    Suggest,
+};
 
 pub(crate) struct Autocomplete {
     /// The list of suggestions to be rendered.
@@ -86,7 +90,15 @@ impl Autocomplete {
 
         let empty_line = [/*theme.format_autocomplete_item(&state.into(), false, "")*/].into_iter();
         let items = self.items.iter().enumerate().map(|(i, item)| {
-            theme.format_autocomplete_item(&state.into(), cursor == Some(i), item)
+            let active = cursor == Some(i);
+            let line = theme.format_autocomplete_item(&state.into(), active, item);
+            // The list follows the input line, so this mark is the last one in the frame
+            // and takes the cursor from the edit position.
+            if active {
+                format!("{CURSOR_MARK}{line}")
+            } else {
+                line
+            }
         });
 
         empty_line.chain(items).collect()

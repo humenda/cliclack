@@ -8,7 +8,7 @@ use crate::{
     filter::FilteredView,
     prompt::{
         cursor::StringCursor,
-        interaction::{Event, PromptInteraction, State},
+        interaction::{Event, PromptInteraction, State, CURSOR_MARK},
     },
     theme::THEME,
     view::ListView,
@@ -192,7 +192,13 @@ impl<T: Clone> PromptInteraction<T> for Select<T> {
             .take(self.view.height)
             .map(|(i, item)| {
                 let item = item.borrow();
-                theme.format_select_item(&state.into(), self.cursor == i, &item.label, &item.hint)
+                let active = self.cursor == i;
+                let line = theme.format_select_item(&state.into(), active, &item.label, &item.hint);
+                if active {
+                    format!("{CURSOR_MARK}{line}")
+                } else {
+                    line
+                }
             })
             .collect();
 
@@ -215,6 +221,20 @@ mod test {
             select = select.item(index, format!("Value {index:02}"), "");
         }
         select
+    }
+
+    #[test]
+    fn cursor_mark_precedes_the_active_item() {
+        let mut select = select_with_items().max_rows(7).initial_value(3);
+        select.prepare().unwrap();
+        let frame = select.render(&State::Active);
+        let line = frame
+            .lines()
+            .find(|line| line.contains(CURSOR_MARK))
+            .unwrap();
+        assert!(line.starts_with(CURSOR_MARK));
+        assert!(line.contains("Value 03"));
+        assert_eq!(frame.matches(CURSOR_MARK).count(), 1);
     }
 
     #[test]
