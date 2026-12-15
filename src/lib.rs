@@ -283,6 +283,10 @@
 //! ```bash
 //! cargo run --example theme
 //! ```
+//!
+//! [`set_ascii_symbols`] replaces the Unicode symbols of any theme with
+//! ASCII ones, such as `[+]` and `[ ]` for checkboxes. Screen readers and
+//! braille displays read these where they show the Unicode shapes alike.
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs, unused_qualifications)]
@@ -309,7 +313,7 @@ use std::io;
 use theme::THEME;
 
 // 🎨 Export of the theme API.
-pub use theme::{reset_theme, set_theme, termwrap, Theme, ThemeState};
+pub use theme::{reset_theme, set_ascii_symbols, set_theme, termwrap, Theme, ThemeState};
 // 🎨 Re-export for some `Theme` trait methods.
 pub use prompt::cursor::StringCursor;
 

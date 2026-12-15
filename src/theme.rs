@@ -1,4 +1,10 @@
-use std::sync::RwLock;
+use std::{
+    fmt,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        RwLock,
+    },
+};
 
 use console::{style, Emoji, Style};
 use once_cell::sync::Lazy;
@@ -6,36 +12,62 @@ use textwrap::core::display_width;
 
 use crate::prompt::{cursor::StringCursor, interaction::State};
 
-const S_STEP_ACTIVE: Emoji = Emoji("◆", "*");
-const S_STEP_CANCEL: Emoji = Emoji("■", "x");
-const S_STEP_ERROR: Emoji = Emoji("▲", "x");
-const S_STEP_SUBMIT: Emoji = Emoji("◇", "o");
+static ASCII_SYMBOLS: AtomicBool = AtomicBool::new(false);
 
-const S_BAR_START: Emoji = Emoji("┌", "T");
-const S_BAR: Emoji = Emoji("│", "|");
-const S_BAR_END: Emoji = Emoji("└", "—");
+/// A symbol with a Unicode form and an ASCII form.
+///
+/// The ASCII form appears when [`set_ascii_symbols`] enabled it, or when
+/// [`Emoji`] chooses it because the locale is not UTF-8.
+struct Symbol(&'static str, &'static str);
 
-const S_RADIO_ACTIVE: Emoji = Emoji("●", ">");
-const S_RADIO_INACTIVE: Emoji = Emoji("○", " ");
-const S_CHECKBOX_ACTIVE: Emoji = Emoji("◻", "[•]");
-const S_CHECKBOX_SELECTED: Emoji = Emoji("◼", "[+]");
-const S_CHECKBOX_INACTIVE: Emoji = Emoji("◻", "[ ]");
-const S_PASSWORD_MASK: Emoji = Emoji("▪", "•");
+impl fmt::Display for Symbol {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        if ASCII_SYMBOLS.load(Ordering::Relaxed) {
+            f.write_str(self.1)
+        } else {
+            Emoji(self.0, self.1).fmt(f)
+        }
+    }
+}
 
-const S_BAR_H: Emoji = Emoji("─", "-");
-const S_CORNER_TOP_RIGHT: Emoji = Emoji("╮", "+");
-const S_CONNECT_LEFT: Emoji = Emoji("├", "+");
-const S_CORNER_BOTTOM_RIGHT: Emoji = Emoji("╯", "+");
+/// Selects the ASCII form of all symbols, such as `[+]` instead of `◼`.
+///
+/// Screen readers and braille displays often lack the Unicode shapes and
+/// show them all alike, so a checked item reads like an unchecked one.
+pub fn set_ascii_symbols(enabled: bool) {
+    ASCII_SYMBOLS.store(enabled, Ordering::Relaxed);
+}
 
-const S_ARROW_UP: Emoji = Emoji("↑", "^");
-const S_ARROW_DOWN: Emoji = Emoji("↓", "v");
+const S_STEP_ACTIVE: Symbol = Symbol("◆", "*");
+const S_STEP_CANCEL: Symbol = Symbol("■", "x");
+const S_STEP_ERROR: Symbol = Symbol("▲", "x");
+const S_STEP_SUBMIT: Symbol = Symbol("◇", "o");
 
-const S_INFO: Emoji = Emoji("●", "•");
-const S_WARN: Emoji = Emoji("▲", "!");
-const S_ERROR: Emoji = Emoji("■", "x");
+const S_BAR_START: Symbol = Symbol("┌", "T");
+const S_BAR: Symbol = Symbol("│", "|");
+const S_BAR_END: Symbol = Symbol("└", "—");
 
-const S_SPINNER: Emoji = Emoji("◒◐◓◑", "•oO0");
-const S_PROGRESS: Emoji = Emoji("■□", "#-");
+const S_RADIO_ACTIVE: Symbol = Symbol("●", ">");
+const S_RADIO_INACTIVE: Symbol = Symbol("○", " ");
+const S_CHECKBOX_ACTIVE: Symbol = Symbol("◻", "[•]");
+const S_CHECKBOX_SELECTED: Symbol = Symbol("◼", "[+]");
+const S_CHECKBOX_INACTIVE: Symbol = Symbol("◻", "[ ]");
+const S_PASSWORD_MASK: Symbol = Symbol("▪", "•");
+
+const S_BAR_H: Symbol = Symbol("─", "-");
+const S_CORNER_TOP_RIGHT: Symbol = Symbol("╮", "+");
+const S_CONNECT_LEFT: Symbol = Symbol("├", "+");
+const S_CORNER_BOTTOM_RIGHT: Symbol = Symbol("╯", "+");
+
+const S_ARROW_UP: Symbol = Symbol("↑", "^");
+const S_ARROW_DOWN: Symbol = Symbol("↓", "v");
+
+const S_INFO: Symbol = Symbol("●", "•");
+const S_WARN: Symbol = Symbol("▲", "!");
+const S_ERROR: Symbol = Symbol("■", "x");
+
+const S_SPINNER: Symbol = Symbol("◒◐◓◑", "•oO0");
+const S_PROGRESS: Symbol = Symbol("■□", "#-");
 
 /// Wraps text lines to fit the current terminal width minus the given padding.
 pub fn termwrap(text: &str, padding: u16) -> String {
@@ -145,7 +177,7 @@ pub trait Theme {
         match state {
             ThemeState::Active if selected => style(S_RADIO_ACTIVE).green(),
             ThemeState::Active if !selected => style(S_RADIO_INACTIVE).dim(),
-            _ => style(Emoji("", "")),
+            _ => style(Symbol("", "")),
         }
         .to_string()
     }
@@ -161,10 +193,10 @@ pub trait Theme {
                 } else if !active && !selected {
                     style(S_CHECKBOX_INACTIVE).dim()
                 } else {
-                    style(Emoji("", ""))
+                    style(Symbol("", ""))
                 }
             }
-            _ => style(Emoji("", "")),
+            _ => style(Symbol("", "")),
         }
         .to_string()
     }
