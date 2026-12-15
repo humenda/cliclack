@@ -6,7 +6,7 @@ use console::Key;
 use crate::{
     prompt::{
         cursor::StringCursor,
-        interaction::{Event, PromptInteraction, State},
+        interaction::{Event, PromptInteraction, State, CURSOR_MARK},
     },
     theme::THEME,
     validate::Validate,
@@ -138,6 +138,6 @@ impl PromptInteraction<String> for Password {
         let line2 = theme.format_input(&state.into(), &masked);
         let line3 = theme.format_footer(&state.into());
 
-        line1 + &line2 + &line3
+        format!("{line1}{CURSOR_MARK}{line2}{line3}")
     }
 }

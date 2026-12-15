@@ -4,7 +4,7 @@ use std::io;
 use console::Key;
 
 use crate::{
-    prompt::interaction::{Event, PromptInteraction, State},
+    prompt::interaction::{Event, PromptInteraction, State, CURSOR_MARK},
     theme::THEME,
 };
 
@@ -79,6 +79,6 @@ impl PromptInteraction<bool> for Confirm {
         let line2 = theme.format_confirm(&state.into(), self.input);
         let line3 = theme.format_footer(&state.into());
 
-        line1 + &line2 + &line3
+        format!("{line1}{CURSOR_MARK}{line2}{line3}")
     }
 }

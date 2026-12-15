@@ -8,7 +8,7 @@ use crate::suggest::Suggest;
 use crate::{
     prompt::{
         cursor::StringCursor,
-        interaction::{Event, PromptInteraction, State},
+        interaction::{Event, PromptInteraction, State, CURSOR_MARK},
     },
     theme::THEME,
     validate::Validate,
@@ -294,6 +294,6 @@ where
             String::new()
         };
 
-        part1 + &part2 + &part3 + &part4
+        format!("{part1}{CURSOR_MARK}{part2}{part3}{part4}")
     }
 }
